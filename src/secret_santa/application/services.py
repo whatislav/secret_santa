@@ -1,4 +1,4 @@
-"""Модуль получения прикладных сценариев бота «Тайный Санта»."""
+"""Модуль прикладных сценариев бота «Тайный Санта»."""
 
 from datetime import UTC, datetime
 
@@ -19,7 +19,7 @@ from secret_santa.domain.value_objects import FullName, GiftWish
 
 
 class SecretSantaService:
-    """Класс получения прикладных сценариев регистрации, жеребьёвки и администрирования."""
+    """Класс прикладных сценариев регистрации, жеребьёвки и администрирования."""
 
     def __init__(
         self,
@@ -27,7 +27,7 @@ class SecretSantaService:
         role_service: RoleService,
         draw_service: DrawService | None = None,
     ) -> None:
-        """Метод получения сервиса сценариев с зависимостями."""
+        """Метод инициализации сервиса сценариев с зависимостями."""
 
         self._uow_factory = uow_factory
         self._roles = role_service
@@ -40,7 +40,7 @@ class SecretSantaService:
         telegram_first_name: str | None,
         telegram_last_name: str | None,
     ) -> ActivationResult:
-        """Метод получения активации пользователя после перехода в бота."""
+        """Метод активации пользователя после перехода в бота."""
 
         async with self._uow_factory() as uow:
             game = await uow.game.get()
@@ -78,7 +78,7 @@ class SecretSantaService:
             )
 
     async def confirm_participation(self, telegram_id: int) -> Participant:
-        """Метод получения подтверждения участия пользователя."""
+        """Метод подтверждения участия пользователя."""
 
         async with self._uow_factory() as uow:
             game = await uow.game.get()
@@ -87,7 +87,7 @@ class SecretSantaService:
             return await uow.participants.save(participant)
 
     async def set_full_name(self, telegram_id: int, raw_full_name: str) -> Participant:
-        """Метод получения сохранения имени и фамилии пользователя."""
+        """Метод сохранения имени и фамилии пользователя."""
 
         async with self._uow_factory() as uow:
             participant = await self._require_participant(uow, telegram_id)
@@ -95,7 +95,7 @@ class SecretSantaService:
             return await uow.participants.save(participant)
 
     async def set_gift_wish(self, telegram_id: int, raw_wish: str | None) -> Participant:
-        """Метод получения сохранения опционального пожелания к подарку."""
+        """Метод сохранения опционального пожелания к подарку."""
 
         async with self._uow_factory() as uow:
             participant = await self._require_participant(uow, telegram_id)
@@ -103,20 +103,20 @@ class SecretSantaService:
             return await uow.participants.save(participant)
 
     async def get_participant(self, telegram_id: int) -> Participant:
-        """Метод получения участника по Telegram ID."""
+        """Метод поиска участника по Telegram ID."""
 
         async with self._uow_factory() as uow:
             return await self._require_participant(uow, telegram_id)
 
     async def get_game_status(self) -> GameStatus:
-        """Метод получения текущего статуса игры."""
+        """Метод чтения текущего статуса игры."""
 
         async with self._uow_factory() as uow:
             game = await uow.game.get()
             return game.status
 
     async def get_recipient_card(self, telegram_id: int) -> RecipientCard:
-        """Метод получения карточки получателя текущего участника."""
+        """Метод сборки карточки получателя текущего участника."""
 
         async with self._uow_factory() as uow:
             game = await uow.game.get()
@@ -134,7 +134,7 @@ class SecretSantaService:
             return self._to_recipient_card(receiver)
 
     async def mark_assignment_read(self, telegram_id: int) -> Participant:
-        """Метод получения подтверждения прочтения имени получателя."""
+        """Метод подтверждения прочтения имени получателя."""
 
         async with self._uow_factory() as uow:
             participant = await self._require_participant(uow, telegram_id)
@@ -144,30 +144,30 @@ class SecretSantaService:
             return participant
 
     async def list_activated(self) -> list[Participant]:
-        """Метод получения списка активировавших бота пользователей."""
+        """Метод чтения списка активировавших бота пользователей."""
 
         async with self._uow_factory() as uow:
             return await uow.participants.list_activated()
 
     async def list_confirmed(self) -> list[Participant]:
-        """Метод получения списка подтвердивших участие пользователей."""
+        """Метод чтения списка подтвердивших участие пользователей."""
 
         participants = await self.list_activated()
         return [person for person in participants if person.has_confirmed_participation]
 
     async def list_read_confirmations(self) -> list[Participant]:
-        """Метод получения списка подтвердивших прочтение имени."""
+        """Метод чтения списка подтвердивших прочтение имени."""
 
         participants = await self.list_activated()
         return [person for person in participants if person.has_read_assignment]
 
     async def list_wishes(self) -> list[Participant]:
-        """Метод получения списка участников с их пожеланиями."""
+        """Метод чтения списка участников с их пожеланиями."""
 
         return await self.list_confirmed()
 
     async def admin_set_full_name(self, participant_id: int, raw_full_name: str) -> Participant:
-        """Метод получения правки имени и фамилии администратором."""
+        """Метод правки имени и фамилии администратором."""
 
         async with self._uow_factory() as uow:
             participant = await uow.participants.get_by_id(participant_id)
@@ -177,7 +177,7 @@ class SecretSantaService:
             return await uow.participants.save(participant)
 
     async def draw(self) -> list[DrawResult]:
-        """Метод получения результата жеребьёвки и закрытия регистрации."""
+        """Метод проведения жеребьёвки и закрытия регистрации."""
 
         async with self._uow_factory() as uow:
             game = await uow.game.get()
@@ -203,7 +203,7 @@ class SecretSantaService:
             return results
 
     async def list_pairs(self, viewer_telegram_id: int, include_admin_pair: bool) -> list[PairView]:
-        """Метод получения пар для админ-панели с учётом роли зрителя."""
+        """Метод чтения пар для админ-панели с учётом роли зрителя."""
 
         async with self._uow_factory() as uow:
             game = await uow.game.get()
@@ -226,7 +226,7 @@ class SecretSantaService:
             return pairs
 
     async def get_admin_pair(self) -> PairView:
-        """Метод получения пары администратора для отдельного просмотра."""
+        """Метод чтения пары администратора для отдельного просмотра."""
 
         async with self._uow_factory() as uow:
             game = await uow.game.get()
@@ -244,14 +244,26 @@ class SecretSantaService:
                 raise ParticipantNotFoundError("Получатель администратора не найден.")
             return PairView(giver=admin, receiver=receiver)
 
+    async def backup_and_clear_users(self, developer_telegram_id: int) -> int:
+        """Метод бэкапа пользователей и очистки основной таблицы разработчиком."""
+
+        if not self._roles.is_developer(developer_telegram_id):
+            raise ParticipationRequiredError("Команда доступна только разработчику.")
+        async with self._uow_factory() as uow:
+            copied = await uow.participants.backup_and_clear()
+            game = await uow.game.get()
+            game.reopen_registration()
+            await uow.game.save(game)
+            return copied
+
     async def list_broadcast_recipients(self) -> list[Participant]:
-        """Метод получения участников для текстовой рассылки."""
+        """Метод отбора участников для текстовой рассылки."""
 
         confirmed = await self.list_confirmed()
         return [person for person in confirmed if person.full_name]
 
     async def _require_participant(self, uow: UnitOfWork, telegram_id: int) -> Participant:
-        """Метод получения существующего участника или ошибки."""
+        """Метод проверки существующего участника или ошибки."""
 
         if self._roles.is_developer(telegram_id):
             raise ParticipationRequiredError("Разработчик не участвует в игре.")
@@ -261,7 +273,7 @@ class SecretSantaService:
         return participant
 
     def _to_recipient_card(self, receiver: Participant) -> RecipientCard:
-        """Метод получения карточки получателя из данных участника."""
+        """Метод сборки карточки получателя из данных участника."""
 
         if not receiver.full_name:
             raise FullNameRequiredError("У получателя не указано имя и фамилия.")

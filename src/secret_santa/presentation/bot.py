@@ -1,4 +1,4 @@
-"""Модуль получения сборки Telegram-бота и диспетчера."""
+"""Модуль сборки Telegram-бота и диспетчера."""
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
@@ -11,12 +11,12 @@ from secret_santa.application.services import SecretSantaService
 from secret_santa.application.unit_of_work import UnitOfWork
 from secret_santa.config import Settings
 from secret_santa.infrastructure.telegram.notifier import TelegramNotifier
-from secret_santa.presentation.filters import StaffFilter
-from secret_santa.presentation.handlers import admin, user
+from secret_santa.presentation.filters import DeveloperFilter, StaffFilter
+from secret_santa.presentation.handlers import admin, developer, user
 
 
 def create_bot(settings: Settings) -> Bot:
-    """Функция получения экземпляра Telegram-бота."""
+    """Функция создания экземпляра Telegram-бота."""
 
     return Bot(
         token=settings.bot_token,
@@ -29,7 +29,7 @@ def create_dispatcher(
     session_factory: async_sessionmaker[AsyncSession],
     bot: Bot,
 ) -> Dispatcher:
-    """Функция получения диспетчера с прикладными зависимостями."""
+    """Функция создания диспетчера с прикладными зависимостями."""
 
     roles = RoleService(settings)
     service = SecretSantaService(lambda: UnitOfWork(session_factory), roles)
@@ -39,8 +39,11 @@ def create_dispatcher(
     dispatcher["roles"] = roles
     dispatcher["notifier"] = notifier
 
+    developer.router.message.filter(DeveloperFilter(roles))
+    developer.router.callback_query.filter(DeveloperFilter(roles))
     admin.router.message.filter(StaffFilter(roles))
     admin.router.callback_query.filter(StaffFilter(roles))
+    dispatcher.include_router(developer.router)
     dispatcher.include_router(admin.router)
     dispatcher.include_router(user.router)
     return dispatcher

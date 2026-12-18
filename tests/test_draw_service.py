@@ -1,4 +1,4 @@
-"""Модуль получения тестов доменной жеребьёвки."""
+"""Модуль тестов доменной жеребьёвки."""
 
 from secret_santa.domain.entities import Participant
 from secret_santa.domain.exceptions import IncompleteParticipantsError, NotEnoughParticipantsError
@@ -6,7 +6,7 @@ from secret_santa.domain.services import DrawService
 
 
 def _participant(participant_id: int, confirmed: bool = True, full_name: str | None = "Имя Фамилия") -> Participant:
-    """Функция получения тестового участника."""
+    """Функция создания тестового участника."""
 
     return Participant(
         id=participant_id,
@@ -20,7 +20,7 @@ def _participant(participant_id: int, confirmed: bool = True, full_name: str | N
 
 
 def test_draw_creates_one_to_one_derangement() -> None:
-    """Функция получения проверки связи 1 к 1 без самоназначения."""
+    """Функция проверки связи 1 к 1 без самоназначения."""
 
     service = DrawService()
     participants = [_participant(index) for index in range(1, 8)]
@@ -39,7 +39,7 @@ def test_draw_creates_one_to_one_derangement() -> None:
 
 
 def test_draw_ignores_unconfirmed_users() -> None:
-    """Функция получения проверки, что без подтверждения участия человек не играет."""
+    """Функция проверки, что без подтверждения участия человек не играет."""
 
     service = DrawService()
     participants = [
@@ -53,7 +53,7 @@ def test_draw_ignores_unconfirmed_users() -> None:
 
 
 def test_draw_requires_two_participants() -> None:
-    """Функция получения проверки минимального числа участников."""
+    """Функция проверки минимального числа участников."""
 
     service = DrawService()
     try:
@@ -64,7 +64,7 @@ def test_draw_requires_two_participants() -> None:
 
 
 def test_draw_requires_full_names() -> None:
-    """Функция получения проверки обязательного ФИО перед жеребьёвкой."""
+    """Функция проверки обязательного ФИО перед жеребьёвкой."""
 
     service = DrawService()
     try:

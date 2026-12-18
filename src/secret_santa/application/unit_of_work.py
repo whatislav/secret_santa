@@ -1,4 +1,4 @@
-"""Модуль получения единицы работы с репозиториями."""
+"""Модуль единицы работы с репозиториями."""
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -10,10 +10,10 @@ from secret_santa.infrastructure.db.repositories import (
 
 
 class UnitOfWork:
-    """Класс получения транзакционного доступа к репозиториям."""
+    """Класс транзакционного доступа к репозиториям."""
 
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
-        """Метод получения единицы работы с фабрикой сессий."""
+        """Метод инициализации единицы работы с фабрикой сессий."""
 
         self._session_factory = session_factory
         self.session: AsyncSession | None = None
@@ -22,7 +22,7 @@ class UnitOfWork:
         self.game: SqlAlchemyGameRepository | None = None
 
     async def __aenter__(self) -> "UnitOfWork":
-        """Метод получения открытой транзакции и репозиториев."""
+        """Метод открытия транзакции и репозиториев."""
 
         self.session = self._session_factory()
         self.participants = SqlAlchemyParticipantRepository(self.session)
@@ -31,7 +31,7 @@ class UnitOfWork:
         return self
 
     async def __aexit__(self, exc_type, exc, traceback) -> None:
-        """Метод получения закрытия транзакции с фиксацией или откатом."""
+        """Метод закрытия транзакции с фиксацией или откатом."""
 
         if self.session is None:
             return

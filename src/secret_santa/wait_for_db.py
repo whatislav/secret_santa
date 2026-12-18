@@ -1,4 +1,4 @@
-"""Модуль получения ожидания готовности PostgreSQL перед миграциями."""
+"""Модуль ожидания готовности PostgreSQL перед миграциями."""
 
 import asyncio
 import logging
@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 async def wait_for_db(attempts: int = 30, delay_seconds: float = 2.0) -> None:
-    """Функция получения успешного подключения к PostgreSQL с повторными попытками."""
+    """Функция ожидания успешного подключения к PostgreSQL с повторными попытками."""
 
     settings = get_settings()
     last_error: Exception | None = None
@@ -33,7 +33,7 @@ async def wait_for_db(attempts: int = 30, delay_seconds: float = 2.0) -> None:
 
 
 def main() -> None:
-    """Функция получения запуска проверки доступности базы данных."""
+    """Функция запуска проверки доступности базы данных."""
 
     logging.basicConfig(level=logging.INFO)
     asyncio.run(wait_for_db())

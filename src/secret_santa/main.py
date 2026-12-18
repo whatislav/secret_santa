@@ -1,4 +1,4 @@
-"""Модуль получения точки входа Telegram-бота «Тайный Санта»."""
+"""Модуль точки входа Telegram-бота «Тайный Санта»."""
 
 import asyncio
 import logging
@@ -9,7 +9,7 @@ from secret_santa.presentation.bot import create_bot, create_dispatcher
 
 
 async def main() -> None:
-    """Функция получения запуска polling Telegram-бота."""
+    """Функция запуска polling Telegram-бота."""
 
     logging.basicConfig(level=logging.INFO)
     settings = get_settings()

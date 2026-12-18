@@ -1,4 +1,4 @@
-"""Модуль получения объектов передачи данных прикладного слоя."""
+"""Модуль объектов передачи данных прикладного слоя."""
 
 from dataclasses import dataclass
 
@@ -7,7 +7,7 @@ from secret_santa.domain.entities import GameStatus, Participant
 
 @dataclass(frozen=True, slots=True)
 class RecipientCard:
-    """Класс получения карточки выпавшего получателя."""
+    """Класс карточки выпавшего получателя."""
 
     telegram_id: int
     username: str | None
@@ -18,7 +18,7 @@ class RecipientCard:
 
 @dataclass(frozen=True, slots=True)
 class PairView:
-    """Класс получения пары для админского просмотра."""
+    """Класс пары для админского просмотра."""
 
     giver: Participant
     receiver: Participant
@@ -26,7 +26,7 @@ class PairView:
 
 @dataclass(frozen=True, slots=True)
 class DrawResult:
-    """Класс получения результата жеребьёвки для уведомления участников."""
+    """Класс результата жеребьёвки для уведомления участников."""
 
     giver_telegram_id: int
     recipient: RecipientCard
@@ -34,7 +34,7 @@ class DrawResult:
 
 @dataclass(frozen=True, slots=True)
 class ActivationResult:
-    """Класс получения результата активации пользователя в боте."""
+    """Класс результата активации пользователя в боте."""
 
     participant: Participant | None
     is_developer: bool

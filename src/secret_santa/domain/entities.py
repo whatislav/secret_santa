@@ -1,4 +1,4 @@
-"""Модуль получения доменных сущностей игры «Тайный Санта»."""
+"""Модуль доменных сущностей игры «Тайный Санта»."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -13,7 +13,7 @@ from secret_santa.domain.value_objects import FullName, GiftWish
 
 
 class GameStatus(StrEnum):
-    """Класс получения статуса игры."""
+    """Класс статуса игры."""
 
     REGISTRATION = "registration"
     DRAWN = "drawn"
@@ -21,31 +21,36 @@ class GameStatus(StrEnum):
 
 @dataclass(slots=True)
 class Game:
-    """Класс получения состояния текущей игры."""
+    """Класс доменной модели состояния текущей игры."""
 
     status: GameStatus = GameStatus.REGISTRATION
 
     @property
     def is_registration_open(self) -> bool:
-        """Метод получения признака открытой регистрации."""
+        """Метод проверки открытой регистрации."""
 
         return self.status == GameStatus.REGISTRATION
 
     def ensure_registration_open(self) -> None:
-        """Метод получения проверки, что регистрация ещё открыта."""
+        """Метод проверки, что регистрация ещё открыта."""
 
         if not self.is_registration_open:
             raise RegistrationClosedError("Регистрация уже закрыта.")
 
     def mark_drawn(self) -> None:
-        """Метод получения перевода игры в состояние завершённой жеребьёвки."""
+        """Метод перевода игры в состояние завершённой жеребьёвки."""
 
         self.status = GameStatus.DRAWN
+
+    def reopen_registration(self) -> None:
+        """Метод возврата игры к набору участников."""
+
+        self.status = GameStatus.REGISTRATION
 
 
 @dataclass(slots=True)
 class Participant:
-    """Класс получения участника или активированного пользователя бота."""
+    """Класс доменной модели участника или активированного пользователя бота."""
 
     telegram_id: int
     username: str | None
@@ -63,7 +68,7 @@ class Participant:
 
     @property
     def display_name(self) -> str:
-        """Метод получения отображаемого имени участника."""
+        """Метод отображаемого имени участника."""
 
         if self.full_name:
             return self.full_name
@@ -76,7 +81,7 @@ class Participant:
 
     @property
     def is_ready_for_draw(self) -> bool:
-        """Метод получения признака готовности к жеребьёвке."""
+        """Метод проверки готовности к жеребьёвке."""
 
         return self.has_confirmed_participation and bool(self.full_name)
 
@@ -86,28 +91,28 @@ class Participant:
         telegram_first_name: str | None,
         telegram_last_name: str | None,
     ) -> None:
-        """Метод получения обновления ника и профиля из Telegram."""
+        """Метод обновления ника и профиля из Telegram."""
 
         self.username = username
         self.telegram_first_name = telegram_first_name
         self.telegram_last_name = telegram_last_name
 
     def confirm_participation(self, confirmed_at: datetime, game: Game) -> None:
-        """Метод получения подтверждения участия в игре."""
+        """Метод подтверждения участия в игре."""
 
         game.ensure_registration_open()
         self.has_confirmed_participation = True
         self.confirmed_at = confirmed_at
 
     def set_full_name(self, full_name: FullName) -> None:
-        """Метод получения сохранения обязательного имени и фамилии."""
+        """Метод сохранения обязательного имени и фамилии."""
 
         if not self.has_confirmed_participation:
             raise ParticipationRequiredError("Сначала подтвердите участие.")
         self.full_name = full_name.value
 
     def set_gift_wish(self, gift_wish: GiftWish) -> None:
-        """Метод получения сохранения опционального пожелания к подарку."""
+        """Метод сохранения опционального пожелания к подарку."""
 
         if not self.has_confirmed_participation:
             raise ParticipationRequiredError("Сначала подтвердите участие.")
@@ -116,7 +121,7 @@ class Participant:
         self.gift_wish = gift_wish.value
 
     def mark_assignment_read(self, read_at: datetime) -> None:
-        """Метод получения отметки о прочтении имени получателя."""
+        """Метод отметки о прочтении имени получателя."""
 
         self.has_read_assignment = True
         self.read_at = read_at
@@ -124,7 +129,7 @@ class Participant:
 
 @dataclass(frozen=True, slots=True)
 class Assignment:
-    """Класс получения пары «даритель — получатель»."""
+    """Класс доменной модели пары «даритель — получатель»."""
 
     giver_id: int
     receiver_id: int

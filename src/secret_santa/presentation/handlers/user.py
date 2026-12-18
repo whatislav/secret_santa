@@ -1,4 +1,4 @@
-"""Модуль получения пользовательских обработчиков Telegram-бота."""
+"""Модуль пользовательских обработчиков Telegram-бота."""
 
 from aiogram import F, Router
 from aiogram.filters import Command, CommandStart
@@ -33,7 +33,7 @@ router = Router(name="user")
 
 
 async def _show_user_menu(message: Message, service: SecretSantaService, telegram_id: int) -> None:
-    """Функция получения показа меню участника после заполнения ФИО."""
+    """Функция показа меню участника после заполнения ФИО."""
 
     participant = await service.get_participant(telegram_id)
     drawn = await service.get_game_status() == GameStatus.DRAWN
@@ -44,13 +44,13 @@ async def _show_user_menu(message: Message, service: SecretSantaService, telegra
 
 
 async def _ask_gift_wish(message: Message) -> None:
-    """Функция получения приглашения оставить или пропустить пожелания."""
+    """Функция отправки приглашения оставить или пропустить пожелания."""
 
     await message.answer(gift_wish_intro_text(), reply_markup=gift_wish_keyboard())
 
 
 async def _finish_registration(message: Message) -> None:
-    """Функция получения сообщения о готовности участника к жеребьёвке."""
+    """Функция отправки сообщения о готовности участника к жеребьёвке."""
 
     await message.answer(ready_text())
 
@@ -62,7 +62,7 @@ async def start_handler(
     service: SecretSantaService,
     roles: RoleService,
 ) -> None:
-    """Функция получения обработки команды /start и активации бота."""
+    """Функция обработки команды /start и активации бота."""
 
     await state.clear()
     user = message.from_user
@@ -111,7 +111,7 @@ async def confirm_participation_handler(
     state: FSMContext,
     service: SecretSantaService,
 ) -> None:
-    """Функция получения подтверждения участия кнопкой."""
+    """Функция подтверждения участия кнопкой."""
 
     if callback.from_user is None or callback.message is None:
         return
@@ -130,7 +130,7 @@ async def confirm_participation_handler(
 
 @router.callback_query(F.data == "user:skip_join")
 async def skip_participation_handler(callback: CallbackQuery, state: FSMContext) -> None:
-    """Функция получения пропуска участия в игре."""
+    """Функция пропуска участия в игре."""
 
     await state.clear()
     await callback.answer()
@@ -144,7 +144,7 @@ async def full_name_handler(
     state: FSMContext,
     service: SecretSantaService,
 ) -> None:
-    """Функция получения обязательного ввода имени и фамилии."""
+    """Функция обязательного ввода имени и фамилии."""
 
     if message.from_user is None or not message.text:
         await message.answer(ask_full_name_text())
@@ -163,7 +163,7 @@ async def full_name_handler(
 
 @router.callback_query(F.data == "user:wish")
 async def wish_button_handler(callback: CallbackQuery, state: FSMContext) -> None:
-    """Функция получения запуска ввода пожелания к подарку."""
+    """Функция запуска ввода пожелания к подарку."""
 
     if callback.message is None:
         return
@@ -178,7 +178,7 @@ async def skip_wish_handler(
     state: FSMContext,
     service: SecretSantaService,
 ) -> None:
-    """Функция получения пропуска пожеланий к подарку."""
+    """Функция пропуска пожеланий к подарку."""
 
     if callback.from_user is None or callback.message is None:
         return
@@ -200,7 +200,7 @@ async def gift_wish_handler(
     state: FSMContext,
     service: SecretSantaService,
 ) -> None:
-    """Функция получения сохранения опционального пожелания к подарку."""
+    """Функция сохранения опционального пожелания к подарку."""
 
     if message.from_user is None:
         return
@@ -219,7 +219,7 @@ async def recipient_handler(
     event: Message | CallbackQuery,
     service: SecretSantaService,
 ) -> None:
-    """Функция получения повторной проверки своего получателя."""
+    """Функция повторной проверки своего получателя."""
 
     user = event.from_user
     if user is None:
@@ -245,7 +245,7 @@ async def recipient_handler(
 
 @router.callback_query(F.data == "user:read")
 async def read_handler(callback: CallbackQuery, service: SecretSantaService) -> None:
-    """Функция получения подтверждения прочтения имени получателя."""
+    """Функция подтверждения прочтения имени получателя."""
 
     if callback.from_user is None:
         return

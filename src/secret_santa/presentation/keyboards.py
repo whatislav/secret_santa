@@ -1,4 +1,4 @@
-"""Модуль получения клавиатур Telegram-бота."""
+"""Модуль клавиатур Telegram-бота."""
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -6,7 +6,7 @@ from secret_santa.domain.entities import Participant
 
 
 def confirm_participation_keyboard() -> InlineKeyboardMarkup:
-    """Функция получения кнопок подтверждения или пропуска участия."""
+    """Функция сборки кнопок подтверждения или пропуска участия."""
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -17,7 +17,7 @@ def confirm_participation_keyboard() -> InlineKeyboardMarkup:
 
 
 def gift_wish_keyboard() -> InlineKeyboardMarkup:
-    """Функция получения кнопок ввода или пропуска пожеланий."""
+    """Функция сборки кнопок ввода или пропуска пожеланий."""
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -28,7 +28,7 @@ def gift_wish_keyboard() -> InlineKeyboardMarkup:
 
 
 def user_menu_keyboard(drawn: bool) -> InlineKeyboardMarkup:
-    """Функция получения меню участника."""
+    """Функция сборки меню участника."""
 
     rows = [
         [InlineKeyboardButton(text="💌 Оставить пожелания", callback_data="user:wish")],
@@ -39,7 +39,7 @@ def user_menu_keyboard(drawn: bool) -> InlineKeyboardMarkup:
 
 
 def read_confirmation_keyboard() -> InlineKeyboardMarkup:
-    """Функция получения кнопки подтверждения прочтения имени."""
+    """Функция сборки кнопки подтверждения прочтения имени."""
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -49,7 +49,7 @@ def read_confirmation_keyboard() -> InlineKeyboardMarkup:
 
 
 def admin_panel_keyboard(is_admin_participant: bool, drawn: bool) -> InlineKeyboardMarkup:
-    """Функция получения кнопок админ-панели."""
+    """Функция сборки кнопок админ-панели."""
 
     rows = [
         [InlineKeyboardButton(text="Кто активировал бота", callback_data="admin:activated")],
@@ -67,7 +67,7 @@ def admin_panel_keyboard(is_admin_participant: bool, drawn: bool) -> InlineKeybo
 
 
 def participants_choice_keyboard(participants: list[Participant]) -> InlineKeyboardMarkup:
-    """Функция получения кнопок выбора участника для правки ФИО."""
+    """Функция сборки кнопок выбора участника для правки ФИО."""
 
     rows = [
         [

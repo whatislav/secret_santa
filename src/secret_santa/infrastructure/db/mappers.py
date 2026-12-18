@@ -1,11 +1,11 @@
-"""Модуль получения преобразований ORM-моделей в доменные сущности."""
+"""Модуль преобразований ORM-моделей в доменные сущности."""
 
 from secret_santa.domain.entities import Assignment, Game, GameStatus, Participant
 from secret_santa.infrastructure.db.models import AssignmentModel, GameStateModel, ParticipantModel
 
 
 def participant_to_domain(model: ParticipantModel) -> Participant:
-    """Функция получения доменного участника из ORM-модели."""
+    """Функция преобразования ORM-модели в доменного участника."""
 
     return Participant(
         id=model.id,
@@ -25,7 +25,7 @@ def participant_to_domain(model: ParticipantModel) -> Participant:
 
 
 def apply_participant_to_model(participant: Participant, model: ParticipantModel) -> None:
-    """Функция получения записи доменного участника в ORM-модель."""
+    """Функция записи доменного участника в ORM-модель."""
 
     model.telegram_id = participant.telegram_id
     model.username = participant.username
@@ -43,12 +43,12 @@ def apply_participant_to_model(participant: Participant, model: ParticipantModel
 
 
 def assignment_to_domain(model: AssignmentModel) -> Assignment:
-    """Функция получения доменной пары из ORM-модели."""
+    """Функция преобразования ORM-модели в доменную пару."""
 
     return Assignment(giver_id=model.giver_id, receiver_id=model.receiver_id)
 
 
 def game_to_domain(model: GameStateModel) -> Game:
-    """Функция получения доменного состояния игры из ORM-модели."""
+    """Функция преобразования ORM-модели в доменное состояние игры."""
 
     return Game(status=GameStatus(model.status))

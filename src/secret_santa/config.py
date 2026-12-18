@@ -1,4 +1,4 @@
-"""Модуль получения настроек приложения из переменных окружения."""
+"""Модуль настроек приложения из переменных окружения."""
 
 from urllib.parse import quote_plus
 
@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Класс получения настроек бота, ролей и подключения к PostgreSQL."""
+    """Класс настроек бота, ролей и подключения к PostgreSQL."""
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
@@ -23,7 +23,7 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> str:
-        """Метод получения строки подключения к PostgreSQL для asyncpg."""
+        """Метод сборки строки подключения к PostgreSQL для asyncpg."""
 
         user = quote_plus(self.postgres_user)
         password = quote_plus(self.postgres_password)
@@ -34,6 +34,6 @@ class Settings(BaseSettings):
 
 
 def get_settings() -> Settings:
-    """Функция получения загруженных настроек приложения."""
+    """Функция загрузки настроек приложения."""
 
     return Settings()

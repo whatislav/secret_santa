@@ -1,4 +1,4 @@
-"""Модуль получения обработчиков админ-панели Telegram-бота."""
+"""Модуль обработчиков админ-панели Telegram-бота."""
 
 from aiogram import F, Router
 from aiogram.filters import Command
@@ -26,7 +26,7 @@ router = Router(name="admin")
 
 
 async def _send_admin_panel(message: Message, service: SecretSantaService, roles: RoleService, telegram_id: int) -> None:
-    """Функция получения отправки админ-панели."""
+    """Функция отправки админ-панели."""
 
     drawn = await service.get_game_status() == GameStatus.DRAWN
     await message.answer(
@@ -41,7 +41,7 @@ async def admin_command_handler(
     service: SecretSantaService,
     roles: RoleService,
 ) -> None:
-    """Функция получения открытия админ-панели командой /admin."""
+    """Функция открытия админ-панели командой /admin."""
 
     if message.from_user is None:
         return
@@ -54,7 +54,7 @@ async def admin_panel_handler(
     service: SecretSantaService,
     roles: RoleService,
 ) -> None:
-    """Функция получения возврата в админ-панель."""
+    """Функция возврата в админ-панель."""
 
     if callback.from_user is None or callback.message is None:
         return
@@ -64,7 +64,7 @@ async def admin_panel_handler(
 
 @router.callback_query(F.data == "admin:activated")
 async def activated_list_handler(callback: CallbackQuery, service: SecretSantaService) -> None:
-    """Функция получения списка активировавших бота пользователей."""
+    """Функция показа списка активировавших бота пользователей."""
 
     if callback.message is None:
         return
@@ -78,7 +78,7 @@ async def activated_list_handler(callback: CallbackQuery, service: SecretSantaSe
 
 @router.callback_query(F.data == "admin:confirmed")
 async def confirmed_list_handler(callback: CallbackQuery, service: SecretSantaService) -> None:
-    """Функция получения списка подтвердивших участие пользователей."""
+    """Функция показа списка подтвердивших участие пользователей."""
 
     if callback.message is None:
         return
@@ -92,7 +92,7 @@ async def confirmed_list_handler(callback: CallbackQuery, service: SecretSantaSe
 
 @router.callback_query(F.data == "admin:reads")
 async def reads_list_handler(callback: CallbackQuery, service: SecretSantaService) -> None:
-    """Функция получения списка подтвердивших прочтение имени."""
+    """Функция показа списка подтвердивших прочтение имени."""
 
     if callback.message is None:
         return
@@ -106,7 +106,7 @@ async def reads_list_handler(callback: CallbackQuery, service: SecretSantaServic
 
 @router.callback_query(F.data == "admin:wishes")
 async def wishes_list_handler(callback: CallbackQuery, service: SecretSantaService) -> None:
-    """Функция получения списка пожеланий участников."""
+    """Функция показа списка пожеланий участников."""
 
     if callback.message is None:
         return
@@ -129,7 +129,7 @@ async def draw_handler(
     service: SecretSantaService,
     notifier: TelegramNotifier,
 ) -> None:
-    """Функция получения запуска жеребьёвки и рассылки получателей."""
+    """Функция запуска жеребьёвки и рассылки получателей."""
 
     if callback.message is None:
         return
@@ -154,7 +154,7 @@ async def pairs_handler(
     service: SecretSantaService,
     roles: RoleService,
 ) -> None:
-    """Функция получения списка пар без пары администратора при первом просмотре."""
+    """Функция показа списка пар без пары администратора при первом просмотре."""
 
     if callback.from_user is None or callback.message is None:
         return
@@ -181,7 +181,7 @@ async def admin_pair_handler(
     service: SecretSantaService,
     roles: RoleService,
 ) -> None:
-    """Функция получения отдельного показа пары администратора."""
+    """Функция отдельного показа пары администратора."""
 
     if callback.from_user is None or callback.message is None:
         return
@@ -201,7 +201,7 @@ async def admin_pair_handler(
 
 @router.callback_query(F.data == "admin:broadcast")
 async def broadcast_start_handler(callback: CallbackQuery, state: FSMContext) -> None:
-    """Функция получения запуска текстовой рассылки."""
+    """Функция запуска текстовой рассылки."""
 
     if callback.message is None:
         return
@@ -216,24 +216,27 @@ async def broadcast_text_handler(
     state: FSMContext,
     service: SecretSantaService,
     notifier: TelegramNotifier,
+    roles: RoleService,
 ) -> None:
-    """Функция получения отправки текстовой рассылки участникам."""
+    """Функция отправки текстовой рассылки участникам."""
 
     if not message.text:
         await message.answer("Нужен текст сообщения.")
         return
     recipients = await service.list_broadcast_recipients()
+    recipient_ids = {person.telegram_id for person in recipients}
+    recipient_ids.update(roles.staff_telegram_ids())
     sent = 0
-    for person in recipients:
-        if await notifier.send_text(person.telegram_id, message.text):
+    for telegram_id in recipient_ids:
+        if await notifier.send_text(telegram_id, message.text):
             sent += 1
     await state.clear()
-    await message.answer(f"Рассылка завершена. Доставлено: {sent} из {len(recipients)}.")
+    await message.answer(f"Рассылка завершена. Доставлено: {sent} из {len(recipient_ids)}.")
 
 
 @router.callback_query(F.data == "admin:edit_name")
 async def edit_name_start_handler(callback: CallbackQuery, service: SecretSantaService) -> None:
-    """Функция получения выбора пользователя для правки ФИО."""
+    """Функция выбора пользователя для правки ФИО."""
 
     if callback.message is None:
         return
@@ -250,7 +253,7 @@ async def edit_name_start_handler(callback: CallbackQuery, service: SecretSantaS
 
 @router.callback_query(F.data.startswith("admin:edit:"))
 async def edit_name_choose_handler(callback: CallbackQuery, state: FSMContext) -> None:
-    """Функция получения выбора конкретного пользователя для правки ФИО."""
+    """Функция выбора конкретного пользователя для правки ФИО."""
 
     if callback.message is None or callback.data is None:
         return
@@ -267,7 +270,7 @@ async def edit_name_save_handler(
     state: FSMContext,
     service: SecretSantaService,
 ) -> None:
-    """Функция получения сохранения ФИО пользователя администратором."""
+    """Функция сохранения ФИО пользователя администратором."""
 
     data = await state.get_data()
     participant_id = data.get("participant_id")

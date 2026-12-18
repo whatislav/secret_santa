@@ -1,4 +1,4 @@
-"""Модуль получения конфигурации миграций Alembic."""
+"""Модуль конфигурации миграций Alembic."""
 
 import asyncio
 from logging.config import fileConfig
@@ -19,7 +19,7 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    """Функция получения запуска миграций в offline-режиме."""
+    """Функция запуска миграций в offline-режиме."""
 
     settings = get_settings()
     context.configure(
@@ -33,7 +33,7 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
-    """Функция получения выполнения миграций в переданном соединении."""
+    """Функция выполнения миграций в переданном соединении."""
 
     context.configure(connection=connection, target_metadata=target_metadata)
     with context.begin_transaction():
@@ -41,7 +41,7 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 async def run_async_migrations() -> None:
-    """Функция получения асинхронного запуска миграций."""
+    """Функция асинхронного запуска миграций."""
 
     settings = get_settings()
     connectable = create_engine(settings.database_url, settings.postgres_ssl)
@@ -51,7 +51,7 @@ async def run_async_migrations() -> None:
 
 
 def run_migrations_online() -> None:
-    """Функция получения запуска миграций в online-режиме."""
+    """Функция запуска миграций в online-режиме."""
 
     asyncio.run(run_async_migrations())
 

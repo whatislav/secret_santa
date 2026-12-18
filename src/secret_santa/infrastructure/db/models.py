@@ -1,4 +1,4 @@
-"""Модуль получения ORM-моделей PostgreSQL."""
+"""Модуль ORM-моделей PostgreSQL."""
 
 from datetime import datetime
 
@@ -9,7 +9,7 @@ from secret_santa.infrastructure.db.base import Base
 
 
 class ParticipantModel(Base):
-    """Класс получения таблицы пользователей и участников бота."""
+    """Класс таблицы пользователей и участников бота."""
 
     __tablename__ = "participants"
 
@@ -35,7 +35,7 @@ class ParticipantModel(Base):
 
 
 class AssignmentModel(Base):
-    """Класс получения таблицы пар тайного санты."""
+    """Класс таблицы пар тайного санты."""
 
     __tablename__ = "assignments"
     __table_args__ = (
@@ -52,9 +52,31 @@ class AssignmentModel(Base):
 
 
 class GameStateModel(Base):
-    """Класс получения таблицы состояния игры."""
+    """Класс таблицы состояния игры."""
 
     __tablename__ = "game_state"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="registration")
+
+
+class ParticipantBackupModel(Base):
+    """Класс таблицы бэкапа пользователей."""
+
+    __tablename__ = "participants_backup"
+
+    backup_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    backed_up_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    original_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
+    username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    telegram_first_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    telegram_last_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    full_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    gift_wish: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_activated: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    activated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    has_confirmed_participation: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    has_read_assignment: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -1,4 +1,4 @@
-"""Модуль получения начальной схемы базы данных."""
+"""Модуль начальной схемы базы данных."""
 
 from alembic import op
 import sqlalchemy as sa
@@ -10,7 +10,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    """Функция получения создания таблиц игры «Тайный Санта»."""
+    """Функция создания таблиц игры «Тайный Санта»."""
 
     op.create_table(
         "participants",
@@ -54,7 +54,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Функция получения удаления таблиц игры «Тайный Санта»."""
+    """Функция удаления таблиц игры «Тайный Санта»."""
 
     op.drop_table("game_state")
     op.drop_table("assignments")

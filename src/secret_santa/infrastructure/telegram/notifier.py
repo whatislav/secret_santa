@@ -1,4 +1,4 @@
-"""Модуль получения отправки сообщений через Telegram Bot API."""
+"""Модуль отправки сообщений через Telegram Bot API."""
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
@@ -6,10 +6,10 @@ from aiogram.types import InlineKeyboardMarkup
 
 
 class TelegramNotifier:
-    """Класс получения рассылки и персональных уведомлений участникам."""
+    """Класс рассылки и персональных уведомлений участникам."""
 
     def __init__(self, bot: Bot) -> None:
-        """Метод получения уведомителя с экземпляром бота."""
+        """Метод инициализации уведомителя с экземпляром бота."""
 
         self._bot = bot
 
@@ -19,7 +19,7 @@ class TelegramNotifier:
         text: str,
         reply_markup: InlineKeyboardMarkup | None = None,
     ) -> bool:
-        """Метод получения результата отправки текстового сообщения."""
+        """Метод отправки текстового сообщения."""
 
         try:
             await self._bot.send_message(
