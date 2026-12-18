@@ -1,0 +1,286 @@
+"""Модуль получения обработчиков админ-панели Telegram-бота."""
+
+from aiogram import F, Router
+from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery, Message
+
+from secret_santa.application.roles import RoleService
+from secret_santa.application.services import SecretSantaService
+from secret_santa.domain.entities import GameStatus
+from secret_santa.domain.exceptions import DomainError, InvalidFullNameError
+from secret_santa.infrastructure.telegram.notifier import TelegramNotifier
+from secret_santa.presentation.keyboards import (
+    admin_panel_keyboard,
+    participants_choice_keyboard,
+    read_confirmation_keyboard,
+)
+from secret_santa.presentation.states import AdminStates
+from secret_santa.presentation.texts import (
+    admin_panel_text,
+    format_participant_line,
+    recipient_message_text,
+)
+
+router = Router(name="admin")
+
+
+async def _send_admin_panel(message: Message, service: SecretSantaService, roles: RoleService, telegram_id: int) -> None:
+    """Функция получения отправки админ-панели."""
+
+    drawn = await service.get_game_status() == GameStatus.DRAWN
+    await message.answer(
+        admin_panel_text(),
+        reply_markup=admin_panel_keyboard(roles.is_admin(telegram_id), drawn),
+    )
+
+
+@router.message(Command("admin"))
+async def admin_command_handler(
+    message: Message,
+    service: SecretSantaService,
+    roles: RoleService,
+) -> None:
+    """Функция получения открытия админ-панели командой /admin."""
+
+    if message.from_user is None:
+        return
+    await _send_admin_panel(message, service, roles, message.from_user.id)
+
+
+@router.callback_query(F.data == "admin:panel")
+async def admin_panel_handler(
+    callback: CallbackQuery,
+    service: SecretSantaService,
+    roles: RoleService,
+) -> None:
+    """Функция получения возврата в админ-панель."""
+
+    if callback.from_user is None or callback.message is None:
+        return
+    await callback.answer()
+    await _send_admin_panel(callback.message, service, roles, callback.from_user.id)
+
+
+@router.callback_query(F.data == "admin:activated")
+async def activated_list_handler(callback: CallbackQuery, service: SecretSantaService) -> None:
+    """Функция получения списка активировавших бота пользователей."""
+
+    if callback.message is None:
+        return
+    people = await service.list_activated()
+    text = "Пока никто не активировал бота." if not people else "Активировали бота:\n" + "\n".join(
+        format_participant_line(person) for person in people
+    )
+    await callback.answer()
+    await callback.message.answer(text)
+
+
+@router.callback_query(F.data == "admin:confirmed")
+async def confirmed_list_handler(callback: CallbackQuery, service: SecretSantaService) -> None:
+    """Функция получения списка подтвердивших участие пользователей."""
+
+    if callback.message is None:
+        return
+    people = await service.list_confirmed()
+    text = "Пока никто не подтвердил участие." if not people else "Подтвердили участие:\n" + "\n".join(
+        format_participant_line(person) for person in people
+    )
+    await callback.answer()
+    await callback.message.answer(text)
+
+
+@router.callback_query(F.data == "admin:reads")
+async def reads_list_handler(callback: CallbackQuery, service: SecretSantaService) -> None:
+    """Функция получения списка подтвердивших прочтение имени."""
+
+    if callback.message is None:
+        return
+    people = await service.list_read_confirmations()
+    text = "Пока никто не подтвердил прочтение." if not people else "Прочитали имя:\n" + "\n".join(
+        format_participant_line(person) for person in people
+    )
+    await callback.answer()
+    await callback.message.answer(text)
+
+
+@router.callback_query(F.data == "admin:wishes")
+async def wishes_list_handler(callback: CallbackQuery, service: SecretSantaService) -> None:
+    """Функция получения списка пожеланий участников."""
+
+    if callback.message is None:
+        return
+    people = await service.list_wishes()
+    if not people:
+        text = "Подтвердивших участие пока нет."
+    else:
+        lines = []
+        for person in people:
+            wish = person.gift_wish or "не указано"
+            lines.append(f"{format_participant_line(person)}\n  Пожелание: {wish}")
+        text = "Пожелания участников:\n" + "\n".join(lines)
+    await callback.answer()
+    await callback.message.answer(text)
+
+
+@router.callback_query(F.data == "admin:draw")
+async def draw_handler(
+    callback: CallbackQuery,
+    service: SecretSantaService,
+    notifier: TelegramNotifier,
+) -> None:
+    """Функция получения запуска жеребьёвки и рассылки получателей."""
+
+    if callback.message is None:
+        return
+    try:
+        results = await service.draw()
+    except DomainError as error:
+        await callback.answer(str(error), show_alert=True)
+        return
+    await callback.answer()
+    await callback.message.answer("Жеребьёвка проведена. Участникам отправлены их получатели.")
+    for item in results:
+        await notifier.send_text(
+            item.giver_telegram_id,
+            recipient_message_text(item.recipient),
+            reply_markup=read_confirmation_keyboard(),
+        )
+
+
+@router.callback_query(F.data == "admin:pairs")
+async def pairs_handler(
+    callback: CallbackQuery,
+    service: SecretSantaService,
+    roles: RoleService,
+) -> None:
+    """Функция получения списка пар без пары администратора при первом просмотре."""
+
+    if callback.from_user is None or callback.message is None:
+        return
+    try:
+        pairs = await service.list_pairs(callback.from_user.id, include_admin_pair=False)
+    except DomainError as error:
+        await callback.answer(str(error), show_alert=True)
+        return
+    if not pairs:
+        text = "Пар для показа нет."
+    else:
+        text = "Пары тайного санты:\n" + "\n".join(
+            f"• {pair.giver.display_name} → {pair.receiver.display_name}" for pair in pairs
+        )
+    if roles.is_admin(callback.from_user.id):
+        text += "\n\nПара администратора скрыта. Откройте её кнопкой «Показать мою пару»."
+    await callback.answer()
+    await callback.message.answer(text)
+
+
+@router.callback_query(F.data == "admin:my_pair")
+async def admin_pair_handler(
+    callback: CallbackQuery,
+    service: SecretSantaService,
+    roles: RoleService,
+) -> None:
+    """Функция получения отдельного показа пары администратора."""
+
+    if callback.from_user is None or callback.message is None:
+        return
+    if not roles.is_admin(callback.from_user.id):
+        await callback.answer("Эта кнопка доступна только администратору.", show_alert=True)
+        return
+    try:
+        pair = await service.get_admin_pair()
+    except DomainError as error:
+        await callback.answer(str(error), show_alert=True)
+        return
+    await callback.answer()
+    await callback.message.answer(
+        f"Пара администратора:\n• {pair.giver.display_name} → {pair.receiver.display_name}"
+    )
+
+
+@router.callback_query(F.data == "admin:broadcast")
+async def broadcast_start_handler(callback: CallbackQuery, state: FSMContext) -> None:
+    """Функция получения запуска текстовой рассылки."""
+
+    if callback.message is None:
+        return
+    await state.set_state(AdminStates.waiting_broadcast)
+    await callback.answer()
+    await callback.message.answer("Введите текст рассылки одним сообщением.")
+
+
+@router.message(AdminStates.waiting_broadcast)
+async def broadcast_text_handler(
+    message: Message,
+    state: FSMContext,
+    service: SecretSantaService,
+    notifier: TelegramNotifier,
+) -> None:
+    """Функция получения отправки текстовой рассылки участникам."""
+
+    if not message.text:
+        await message.answer("Нужен текст сообщения.")
+        return
+    recipients = await service.list_broadcast_recipients()
+    sent = 0
+    for person in recipients:
+        if await notifier.send_text(person.telegram_id, message.text):
+            sent += 1
+    await state.clear()
+    await message.answer(f"Рассылка завершена. Доставлено: {sent} из {len(recipients)}.")
+
+
+@router.callback_query(F.data == "admin:edit_name")
+async def edit_name_start_handler(callback: CallbackQuery, service: SecretSantaService) -> None:
+    """Функция получения выбора пользователя для правки ФИО."""
+
+    if callback.message is None:
+        return
+    people = await service.list_activated()
+    await callback.answer()
+    if not people:
+        await callback.message.answer("Пока нет пользователей для правки.")
+        return
+    await callback.message.answer(
+        "Выберите пользователя, которому нужно указать имя и фамилию.",
+        reply_markup=participants_choice_keyboard(people),
+    )
+
+
+@router.callback_query(F.data.startswith("admin:edit:"))
+async def edit_name_choose_handler(callback: CallbackQuery, state: FSMContext) -> None:
+    """Функция получения выбора конкретного пользователя для правки ФИО."""
+
+    if callback.message is None or callback.data is None:
+        return
+    participant_id = int(callback.data.split(":")[-1])
+    await state.set_state(AdminStates.waiting_participant_full_name)
+    await state.update_data(participant_id=participant_id)
+    await callback.answer()
+    await callback.message.answer("Введите имя и фамилию пользователя.")
+
+
+@router.message(AdminStates.waiting_participant_full_name)
+async def edit_name_save_handler(
+    message: Message,
+    state: FSMContext,
+    service: SecretSantaService,
+) -> None:
+    """Функция получения сохранения ФИО пользователя администратором."""
+
+    data = await state.get_data()
+    participant_id = data.get("participant_id")
+    if participant_id is None or not message.text:
+        await message.answer("Введите имя и фамилию пользователя.")
+        return
+    try:
+        participant = await service.admin_set_full_name(int(participant_id), message.text)
+    except InvalidFullNameError:
+        await message.answer("Нужно указать имя и фамилию.")
+        return
+    except DomainError as error:
+        await message.answer(str(error))
+        return
+    await state.clear()
+    await message.answer(f"ФИО сохранено: {participant.full_name}.")
