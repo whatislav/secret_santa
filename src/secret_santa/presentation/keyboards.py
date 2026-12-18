@@ -6,11 +6,23 @@ from secret_santa.domain.entities import Participant
 
 
 def confirm_participation_keyboard() -> InlineKeyboardMarkup:
-    """Функция получения кнопки подтверждения участия."""
+    """Функция получения кнопок подтверждения или пропуска участия."""
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Подтвердить участие", callback_data="user:confirm")]
+            [InlineKeyboardButton(text="🎅 Да, готов творить чудеса!", callback_data="user:confirm")],
+            [InlineKeyboardButton(text="☃️ В этот раз пропущу", callback_data="user:skip_join")],
+        ]
+    )
+
+
+def gift_wish_keyboard() -> InlineKeyboardMarkup:
+    """Функция получения кнопок ввода или пропуска пожеланий."""
+
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="💌 Оставить пожелания", callback_data="user:wish")],
+            [InlineKeyboardButton(text="🎁 Пропустить — люблю сюрпризы!", callback_data="user:skip_wish")],
         ]
     )
 
@@ -19,10 +31,10 @@ def user_menu_keyboard(drawn: bool) -> InlineKeyboardMarkup:
     """Функция получения меню участника."""
 
     rows = [
-        [InlineKeyboardButton(text="Моё пожелание", callback_data="user:wish")],
+        [InlineKeyboardButton(text="💌 Оставить пожелания", callback_data="user:wish")],
     ]
     if drawn:
-        rows.append([InlineKeyboardButton(text="Мой получатель", callback_data="user:recipient")])
+        rows.append([InlineKeyboardButton(text="🎁 Моя тайная миссия", callback_data="user:recipient")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
