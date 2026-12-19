@@ -2,13 +2,15 @@
 
 from datetime import UTC, datetime
 
-from secret_santa.application.dto import ActivationResult, DrawResult, PairView, RecipientCard
+from secret_santa.application.dto import ActivationResult, DrawProposal, DrawResult, PairView, RecipientCard
 from secret_santa.application.roles import RoleService
 from secret_santa.application.unit_of_work import UnitOfWork
-from secret_santa.domain.entities import GameStatus, Participant
+from secret_santa.domain.entities import Assignment, GameStatus, Participant
 from secret_santa.domain.exceptions import (
     AssignmentNotFoundError,
     DrawAlreadyCompletedError,
+    DrawNotPendingError,
+    DrawPendingApprovalError,
     FullNameRequiredError,
     ParticipantNotFoundError,
     ParticipationRequiredError,
@@ -90,6 +92,8 @@ class SecretSantaService:
         """Метод сохранения имени и фамилии пользователя."""
 
         async with self._uow_factory() as uow:
+            game = await uow.game.get()
+            game.ensure_registration_open()
             participant = await self._require_participant(uow, telegram_id)
             participant.set_full_name(FullName.parse(raw_full_name))
             return await uow.participants.save(participant)
@@ -98,6 +102,8 @@ class SecretSantaService:
         """Метод сохранения опционального пожелания к подарку."""
 
         async with self._uow_factory() as uow:
+            game = await uow.game.get()
+            game.ensure_registration_open()
             participant = await self._require_participant(uow, telegram_id)
             participant.set_gift_wish(GiftWish.parse(raw_wish))
             return await uow.participants.save(participant)
@@ -137,6 +143,9 @@ class SecretSantaService:
         """Метод подтверждения прочтения имени получателя."""
 
         async with self._uow_factory() as uow:
+            game = await uow.game.get()
+            if game.status != GameStatus.DRAWN:
+                raise AssignmentNotFoundError("Жеребьёвка ещё не проведена.")
             participant = await self._require_participant(uow, telegram_id)
             if not participant.has_read_assignment:
                 participant.mark_assignment_read(datetime.now(UTC))
@@ -170,37 +179,93 @@ class SecretSantaService:
         """Метод правки имени и фамилии администратором."""
 
         async with self._uow_factory() as uow:
+            game = await uow.game.get()
+            game.ensure_registration_open()
             participant = await uow.participants.get_by_id(participant_id)
             if participant is None:
                 raise ParticipantNotFoundError("Пользователь не найден.")
             participant.full_name = FullName.parse(raw_full_name).value
             return await uow.participants.save(participant)
 
-    async def draw(self) -> list[DrawResult]:
-        """Метод проведения жеребьёвки и закрытия регистрации."""
+    async def propose_draw(self, admin_telegram_id: int) -> DrawProposal:
+        """Метод проведения жеребьёвки и отправки пар на подтверждение разработчику."""
 
+        if not self._roles.is_admin(admin_telegram_id):
+            raise ParticipationRequiredError("Запустить распределение может только администратор.")
         async with self._uow_factory() as uow:
             game = await uow.game.get()
             if game.status == GameStatus.DRAWN:
                 raise DrawAlreadyCompletedError("Жеребьёвка уже проведена.")
+            if game.status == GameStatus.PENDING:
+                raise DrawPendingApprovalError("Жеребьёвка уже ждёт подтверждения разработчика.")
             participants = await uow.participants.list_activated()
             assignments = self._draw_service.draw(participants)
+            await uow.assignments.clear_all()
             await uow.assignments.replace_all(assignments)
+            game.mark_pending()
+            await uow.game.save(game)
+            return self._build_draw_proposal(participants, assignments)
+
+    async def get_pending_proposal(self) -> DrawProposal:
+        """Метод чтения пар, которые уже ждут решения разработчика."""
+
+        async with self._uow_factory() as uow:
+            game = await uow.game.get()
+            if game.status != GameStatus.PENDING:
+                raise DrawNotPendingError("Нет жеребьёвки, ожидающей подтверждения.")
+            participants = await uow.participants.list_activated()
+            assignments = await uow.assignments.list_all()
+            return self._build_draw_proposal(participants, assignments)
+
+    async def approve_draw(self, developer_telegram_id: int) -> list[DrawResult]:
+        """Метод подтверждения жеребьёвки разработчиком и закрытия регистрации."""
+
+        if not self._roles.is_developer(developer_telegram_id):
+            raise ParticipationRequiredError("Подтвердить жеребьёвку может только разработчик.")
+        async with self._uow_factory() as uow:
+            game = await uow.game.get()
+            if game.status != GameStatus.PENDING:
+                raise DrawNotPendingError("Нет жеребьёвки, ожидающей подтверждения.")
+            participants = await uow.participants.list_activated()
+            assignments = await uow.assignments.list_all()
             game.mark_drawn()
             await uow.game.save(game)
+            return self._build_draw_proposal(participants, assignments).results
 
-            by_id = {person.id: person for person in participants}
-            results: list[DrawResult] = []
-            for assignment in assignments:
-                giver = by_id[assignment.giver_id]
-                receiver = by_id[assignment.receiver_id]
-                results.append(
-                    DrawResult(
-                        giver_telegram_id=giver.telegram_id,
-                        recipient=self._to_recipient_card(receiver),
-                    )
+    async def reject_draw(self, developer_telegram_id: int) -> None:
+        """Метод отклонения жеребьёвки разработчиком и возврата к набору участников."""
+
+        if not self._roles.is_developer(developer_telegram_id):
+            raise ParticipationRequiredError("Отклонить жеребьёвку может только разработчик.")
+        async with self._uow_factory() as uow:
+            game = await uow.game.get()
+            if game.status != GameStatus.PENDING:
+                raise DrawNotPendingError("Нет жеребьёвки, ожидающей подтверждения.")
+            await uow.assignments.clear_all()
+            game.reopen_registration()
+            await uow.game.save(game)
+
+    def _build_draw_proposal(
+        self,
+        participants: list[Participant],
+        assignments: list[Assignment],
+    ) -> DrawProposal:
+        """Метод сборки пар и карточек получателей по результатам жеребьёвки."""
+
+        by_id = {person.id: person for person in participants}
+        pairs: list[PairView] = []
+        results: list[DrawResult] = []
+        for assignment in assignments:
+            giver = by_id[assignment.giver_id]
+            receiver = by_id[assignment.receiver_id]
+            pairs.append(PairView(giver=giver, receiver=receiver))
+            results.append(
+                DrawResult(
+                    giver_telegram_id=giver.telegram_id,
+                    recipient=self._to_recipient_card(receiver),
                 )
-            return results
+            )
+        return DrawProposal(pairs=pairs, results=results)
 
     async def list_pairs(self, viewer_telegram_id: int, include_admin_pair: bool) -> list[PairView]:
         """Метод чтения пар для админ-панели с учётом роли зрителя."""

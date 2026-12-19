@@ -25,6 +25,14 @@ class DrawAlreadyCompletedError(DomainError):
     """Класс ошибки повторного запуска жеребьёвки."""
 
 
+class DrawPendingApprovalError(DomainError):
+    """Класс ошибки жеребьёвки, которая уже ждёт решения разработчика."""
+
+
+class DrawNotPendingError(DomainError):
+    """Класс ошибки подтверждения или отклонения без ожидающей жеребьёвки."""
+
+
 class NotEnoughParticipantsError(DomainError):
     """Класс ошибки недостаточного числа участников для жеребьёвки."""
 

@@ -159,12 +159,19 @@ class SqlAlchemyAssignmentRepository:
     async def replace_all(self, assignments: list[Assignment]) -> None:
         """Метод сохранения нового набора пар."""
 
+        await self.clear_all()
         self._session.add_all(
             [
                 AssignmentModel(giver_id=item.giver_id, receiver_id=item.receiver_id)
                 for item in assignments
             ]
         )
+        await self._session.flush()
+
+    async def clear_all(self) -> None:
+        """Метод удаления всех сохранённых пар."""
+
+        await self._session.execute(delete(AssignmentModel))
         await self._session.flush()
 
 

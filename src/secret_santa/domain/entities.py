@@ -16,6 +16,7 @@ class GameStatus(StrEnum):
     """Класс статуса игры."""
 
     REGISTRATION = "registration"
+    PENDING = "pending"
     DRAWN = "drawn"
 
 
@@ -36,6 +37,11 @@ class Game:
 
         if not self.is_registration_open:
             raise RegistrationClosedError("Регистрация уже закрыта.")
+
+    def mark_pending(self) -> None:
+        """Метод перевода игры в состояние ожидания подтверждения жеребьёвки."""
+
+        self.status = GameStatus.PENDING
 
     def mark_drawn(self) -> None:
         """Метод перевода игры в состояние завершённой жеребьёвки."""

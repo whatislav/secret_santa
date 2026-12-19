@@ -33,6 +33,14 @@ class DrawResult:
 
 
 @dataclass(frozen=True, slots=True)
+class DrawProposal:
+    """Класс предложенной жеребьёвки для проверки разработчиком."""
+
+    pairs: list[PairView]
+    results: list[DrawResult]
+
+
+@dataclass(frozen=True, slots=True)
 class ActivationResult:
     """Класс результата активации пользователя в боте."""
 

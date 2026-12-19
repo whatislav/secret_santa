@@ -1,7 +1,7 @@
 """Модуль текстов сообщений бота."""
 
 from secret_santa.application.dto import RecipientCard
-from secret_santa.domain.entities import Participant
+from secret_santa.domain.entities import GameStatus, Participant
 
 SNOW_MAIDEN_CONTACT = "@ragozina_ta"
 
@@ -30,7 +30,11 @@ def skip_participation_text() -> str:
 def developer_welcome_text() -> str:
     """Функция формирования приветствия разработчика."""
 
-    return "Вы вошли как разработчик. Админ-панель доступна по команде /admin. В жеребьёвке вы не участвуете."
+    return (
+        "Вы вошли как разработчик. Админ-панель доступна по команде /admin. "
+        "В жеребьёвке вы не участвуете. После распределения администратором "
+        "вам придут пары на подтверждение или отклонение."
+    )
 
 
 def ask_full_name_text() -> str:
@@ -117,7 +121,15 @@ def format_participant_line(participant: Participant) -> str:
     return f"• {full_name} ({username}, id {participant.telegram_id})"
 
 
-def admin_panel_text() -> str:
+def admin_panel_text(status: GameStatus) -> str:
     """Функция формирования заголовка админ-панели."""
 
+    if status == GameStatus.PENDING:
+        return (
+            "Админ-панель Тайного Санты.\n"
+            "Жеребьёвка ждёт решения разработчика. "
+            "Кнопкой распределения можно повторно отправить ему пары."
+        )
+    if status == GameStatus.DRAWN:
+        return "Админ-панель Тайного Санты. Жеребьёвка подтверждена. Выберите действие."
     return "Админ-панель Тайного Санты. Выберите действие."

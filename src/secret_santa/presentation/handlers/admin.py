@@ -5,21 +5,21 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
+from secret_santa.application.dto import PairView
 from secret_santa.application.roles import RoleService
 from secret_santa.application.services import SecretSantaService
 from secret_santa.domain.entities import GameStatus
-from secret_santa.domain.exceptions import DomainError, InvalidFullNameError
+from secret_santa.domain.exceptions import DomainError, DrawPendingApprovalError, InvalidFullNameError
 from secret_santa.infrastructure.telegram.notifier import TelegramNotifier
 from secret_santa.presentation.keyboards import (
     admin_panel_keyboard,
+    draw_approval_keyboard,
     participants_choice_keyboard,
-    read_confirmation_keyboard,
 )
 from secret_santa.presentation.states import AdminStates
 from secret_santa.presentation.texts import (
     admin_panel_text,
     format_participant_line,
-    recipient_message_text,
 )
 
 router = Router(name="admin")
@@ -28,10 +28,14 @@ router = Router(name="admin")
 async def _send_admin_panel(message: Message, service: SecretSantaService, roles: RoleService, telegram_id: int) -> None:
     """Функция отправки админ-панели."""
 
-    drawn = await service.get_game_status() == GameStatus.DRAWN
+    status = await service.get_game_status()
+    drawn = status == GameStatus.DRAWN
+    is_admin = roles.is_admin(telegram_id)
+    can_draw = is_admin and status != GameStatus.DRAWN
+    can_edit_names = status == GameStatus.REGISTRATION
     await message.answer(
-        admin_panel_text(),
-        reply_markup=admin_panel_keyboard(roles.is_admin(telegram_id), drawn),
+        admin_panel_text(status),
+        reply_markup=admin_panel_keyboard(is_admin, drawn, can_draw, can_edit_names),
     )
 
 
@@ -131,29 +135,52 @@ async def wishes_list_handler(callback: CallbackQuery, service: SecretSantaServi
     await callback.message.answer(text)
 
 
+async def _send_pairs_to_developer(
+    notifier: TelegramNotifier,
+    roles: RoleService,
+    pairs: list[PairView],
+) -> bool:
+    """Функция отправки пар разработчику для подтверждения или отклонения."""
+
+    pairs_text = "Пары для проверки:\n" + "\n".join(
+        f"• {pair.giver.display_name} → {pair.receiver.display_name}" for pair in pairs
+    )
+    _, developer_id = roles.staff_telegram_ids()
+    return await notifier.send_text(
+        developer_id,
+        pairs_text,
+        reply_markup=draw_approval_keyboard(),
+    )
+
+
 @router.callback_query(F.data == "admin:draw")
 async def draw_handler(
     callback: CallbackQuery,
     service: SecretSantaService,
     notifier: TelegramNotifier,
+    roles: RoleService,
 ) -> None:
-    """Функция запуска жеребьёвки и рассылки получателей."""
+    """Функция запуска распределения и отправки пар разработчику."""
 
-    if callback.message is None:
+    if callback.from_user is None or callback.message is None:
+        return
+    if not roles.is_admin(callback.from_user.id):
+        await callback.answer("Запустить распределение может только администратор.", show_alert=True)
         return
     try:
-        results = await service.draw()
+        proposal = await service.propose_draw(callback.from_user.id)
+        notice = "Жеребьёвка проведена и отправлена разработчику на подтверждение."
+    except DrawPendingApprovalError:
+        proposal = await service.get_pending_proposal()
+        notice = "Пары повторно отправлены разработчику на подтверждение."
     except DomainError as error:
         await callback.answer(str(error), show_alert=True)
         return
     await callback.answer()
-    await callback.message.answer("Жеребьёвка проведена. Участникам отправлены их получатели.")
-    for item in results:
-        await notifier.send_text(
-            item.giver_telegram_id,
-            recipient_message_text(item.recipient),
-            reply_markup=read_confirmation_keyboard(),
-        )
+    await callback.message.answer(notice)
+    delivered = await _send_pairs_to_developer(notifier, roles, proposal.pairs)
+    if not delivered:
+        await callback.message.answer("Не удалось отправить пары разработчику. Проверьте, что он запускал бота.")
 
 
 @router.callback_query(F.data == "admin:pairs")
@@ -247,6 +274,9 @@ async def edit_name_start_handler(callback: CallbackQuery, service: SecretSantaS
     """Функция выбора пользователя для правки ФИО."""
 
     if callback.message is None:
+        return
+    if await service.get_game_status() != GameStatus.REGISTRATION:
+        await callback.answer("Список участников уже зафиксирован.", show_alert=True)
         return
     people = await service.list_activated()
     await callback.answer()

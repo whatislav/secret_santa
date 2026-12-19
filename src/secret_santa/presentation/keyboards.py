@@ -48,21 +48,44 @@ def read_confirmation_keyboard() -> InlineKeyboardMarkup:
     )
 
 
-def admin_panel_keyboard(is_admin_participant: bool, drawn: bool) -> InlineKeyboardMarkup:
+def draw_approval_keyboard() -> InlineKeyboardMarkup:
+    """Функция сборки кнопок подтверждения или отклонения жеребьёвки."""
+
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Подтвердить жеребьёвку", callback_data="dev:draw_approve")],
+            [InlineKeyboardButton(text="Отклонить жеребьёвку", callback_data="dev:draw_reject")],
+        ]
+    )
+
+
+def admin_panel_keyboard(
+    is_admin_participant: bool,
+    drawn: bool,
+    can_draw: bool,
+    can_edit_names: bool,
+) -> InlineKeyboardMarkup:
     """Функция сборки кнопок админ-панели."""
 
     rows = [
         [InlineKeyboardButton(text="Кто активировал бота", callback_data="admin:activated")],
         [InlineKeyboardButton(text="Кто подтвердил участие", callback_data="admin:confirmed")],
-        [InlineKeyboardButton(text="Провести жеребьёвку", callback_data="admin:draw")],
-        [InlineKeyboardButton(text="Показать пары", callback_data="admin:pairs")],
-        [InlineKeyboardButton(text="Разослать сообщение", callback_data="admin:broadcast")],
-        [InlineKeyboardButton(text="Кто прочитал имя", callback_data="admin:reads")],
-        [InlineKeyboardButton(text="Пожелания участников", callback_data="admin:wishes")],
-        [InlineKeyboardButton(text="Изменить ФИО", callback_data="admin:edit_name")],
     ]
-    if drawn and is_admin_participant:
-        rows.insert(4, [InlineKeyboardButton(text="Показать мою пару", callback_data="admin:my_pair")])
+    if can_draw:
+        rows.append([InlineKeyboardButton(text="Провести жеребьёвку", callback_data="admin:draw")])
+    if drawn:
+        rows.append([InlineKeyboardButton(text="Показать пары", callback_data="admin:pairs")])
+        if is_admin_participant:
+            rows.append([InlineKeyboardButton(text="Показать мою пару", callback_data="admin:my_pair")])
+    rows.extend(
+        [
+            [InlineKeyboardButton(text="Разослать сообщение", callback_data="admin:broadcast")],
+            [InlineKeyboardButton(text="Кто прочитал имя", callback_data="admin:reads")],
+            [InlineKeyboardButton(text="Пожелания участников", callback_data="admin:wishes")],
+        ]
+    )
+    if can_edit_names:
+        rows.append([InlineKeyboardButton(text="Изменить ФИО", callback_data="admin:edit_name")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
