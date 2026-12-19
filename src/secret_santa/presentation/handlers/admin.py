@@ -69,8 +69,12 @@ async def activated_list_handler(callback: CallbackQuery, service: SecretSantaSe
     if callback.message is None:
         return
     people = await service.list_activated()
-    text = "Пока никто не активировал бота." if not people else "Активировали бота:\n" + "\n".join(
-        format_participant_line(person) for person in people
+    text = (
+        "Пока никто не активировал бота. Количество: 0."
+        if not people
+        else f"Активировали бота ({len(people)}):\n" + "\n".join(
+            format_participant_line(person) for person in people
+        )
     )
     await callback.answer()
     await callback.message.answer(text)
@@ -83,8 +87,12 @@ async def confirmed_list_handler(callback: CallbackQuery, service: SecretSantaSe
     if callback.message is None:
         return
     people = await service.list_confirmed()
-    text = "Пока никто не подтвердил участие." if not people else "Подтвердили участие:\n" + "\n".join(
-        format_participant_line(person) for person in people
+    text = (
+        "Пока никто не подтвердил участие. Количество: 0."
+        if not people
+        else f"Подтвердили участие ({len(people)}):\n" + "\n".join(
+            format_participant_line(person) for person in people
+        )
     )
     await callback.answer()
     await callback.message.answer(text)
